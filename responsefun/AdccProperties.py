@@ -164,9 +164,6 @@ def compute_state_to_state_transition_moments(state, integrals, initial_state=No
 
 def compute_ground_state_moment(state, integrals, pm_level,
                                 nuclear_contribution=None) -> np.ndarray:
-    """
-    Computes the ground state moments. 
-    """
     # convert integrals to np.array (tuples are not allowed as indices for lists)
     integrals = np.array(integrals)
     op_shape = np.shape(integrals)
@@ -232,7 +229,8 @@ class AdccProperties(ABC):
         return self._operator.dim
 
     @abstractproperty
-    def integrals(self) -> list[adcc.OneParticleOperator]:
+    def integrals(self) -> Union[tuple[adcc.OneParticleOperator],
+                                 tuple[tuple[adcc.OneParticleOperator]]]:
         pass
 
     @abstractproperty
@@ -267,7 +265,7 @@ class AdccProperties(ABC):
         else:
             return compute_state_to_state_transition_moments(self._state, self.integrals)
     
-    def s2s_tm_view(self, initial_state=None, final_state=None):
+    def s2s_tm_view(self, initial_state=None, final_state=None) -> np.ndarray:
         if initial_state is None and final_state is None:
             return self.state_to_state_transition_moment[:]
         elif initial_state is None:
@@ -383,7 +381,7 @@ class ElectricDipole(AdccProperties):
         return get_operator_by_name("electric_dipole")
 
     @property
-    def integrals(self) -> list[adcc.OneParticleOperator]:
+    def integrals(self) -> tuple[adcc.OneParticleOperator]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:
@@ -409,7 +407,7 @@ class MagneticDipole(AdccProperties):
         return get_operator_by_name("magnetic_dipole")
 
     @property
-    def integrals(self) -> list[adcc.OneParticleOperator]:
+    def integrals(self) -> tuple[adcc.OneParticleOperator]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:
@@ -435,7 +433,7 @@ class ElectricDipoleVelocity(AdccProperties):
         return get_operator_by_name("electric_dipole_velocity")
 
     @property
-    def integrals(self) -> list[adcc.OneParticleOperator]:
+    def integrals(self) -> tuple[adcc.OneParticleOperator]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:
@@ -459,7 +457,7 @@ class ElectricQuadrupole(AdccProperties):
         return get_operator_by_name("electric_quadrupole")
 
     @property
-    def integrals(self) -> list[list[adcc.OneParticleOperator]]:
+    def integrals(self) -> tuple[tuple[adcc.OneParticleOperator]]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:
@@ -488,7 +486,7 @@ class ElectricQuadrupoleVelocity(AdccProperties):
         return get_operator_by_name("electric_quadrupole_velocity")
 
     @property
-    def integrals(self) -> list[list[adcc.OneParticleOperator]]:
+    def integrals(self) -> tuple[tuple[adcc.OneParticleOperator]]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:
@@ -513,7 +511,7 @@ class DiamagneticMagnetizability(AdccProperties):
         return get_operator_by_name("diamagentic_magnetizability")
 
     @property
-    def integrals(self) -> list[list[adcc.OneParticleOperator]]:
+    def integrals(self) -> tuple[tuple[adcc.OneParticleOperator]]:
         if isinstance(self._state, MockExcitedStates):
             raise NotImplementedError
         else:

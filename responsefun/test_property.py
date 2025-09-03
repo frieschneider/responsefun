@@ -216,7 +216,7 @@ class TestIsrAgainstRespondo:
 
         for ee in state.excitations:
             final_state = ee.index
-            excited_state = Excitation(state, final_state, method)
+            excited_state = Excitation(state, final_state)
 
             rixs_ref = rixs(excited_state, omega, gamma_val)
             rixs_short = evaluate_property_isr(
@@ -240,7 +240,7 @@ class TestIsrAgainstRespondo:
 
         for ee in state.excitations:
             final_state = ee.index
-            excited_state = Excitation(state, final_state, method)
+            excited_state = Excitation(state, final_state)
 
             rixs_ref = rixs(excited_state, omega, gamma_val, rotating_wave=False)
             rixs_tens = evaluate_property_isr(
@@ -260,7 +260,7 @@ class TestIsrAgainstRespondo:
 
         for ee in state.excitations:
             final_state = ee.index
-            excited_state = Excitation(state, final_state, method)
+            excited_state = Excitation(state, final_state)
 
             tpa_ref = tpa_resonant(excited_state)
             tpa = evaluate_property_isr(
@@ -281,7 +281,7 @@ class TestIsrAgainstRespondo:
         for ee in state.excitations:
             gauge_origin = "origin"
             final_state = ee.index
-            excited_state = Excitation(state, final_state, method)
+            excited_state = Excitation(state, final_state)
             bterm_ref = mcd_bterm(excited_state, gauge_origin=gauge_origin)
             mcd_tens1 = evaluate_property_isr(
                 state, mcd_sos_expr1, [k],
