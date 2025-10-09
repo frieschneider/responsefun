@@ -407,6 +407,81 @@ class TestIsrAgainstSos:
 
         assert_allclose_signfix(tpa_isr, tpa_sos, atol=1e-7)
 
+    def test_mcd(self, case):
+        molecule, basis, method = case.split("_")
+        scfres = run_scf(molecule, basis)
+        refstate = adcc.ReferenceState(scfres)
+        state = adcc.run_adc(refstate, method=method, n_singlets=5)
+        mcd_sos_expr1 = SOS_expressions["mcd_term1"][0]
+        mcd_sos_expr2 = SOS_expressions["mcd_term2"][0]
+        mock_state = cache.data_fulldiag[case]
+
+        final_state = 2
+        
+        gauge_origin = "origin"
+        mcd_tens1_sos = evaluate_property_sos(
+            mock_state, mcd_sos_expr1, [k],
+            excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+        )
+        mcd_tens2_sos = evaluate_property_sos(
+            mock_state, mcd_sos_expr2, [k],
+            excluded_states=[O,j], excited_state=final_state, gauge_origin=gauge_origin
+        )
+
+        mcd_tens1 = evaluate_property_isr(
+            state, mcd_sos_expr1, [k],
+            excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+        )
+        mcd_tens2 = evaluate_property_isr(
+            state, mcd_sos_expr2, [k],
+            excluded_states=[O,j], excited_state=final_state, gauge_origin=gauge_origin
+        )
+
+        bterm = np.einsum("abc,abc->", epsilon, mcd_tens1 + mcd_tens2)
+        bterm_sos = np.einsum("abc,abc->", epsilon, mcd_tens1_sos + mcd_tens2_sos)
+        np.testing.assert_allclose(
+            bterm, bterm_sos, atol=1e-5, err_msg="final_state = {}".format(final_state)
+        )
+
+    def test_mcd_projection(self, case):
+        molecule, basis, method = case.split("_")
+        scfres = run_scf(molecule, basis)
+        refstate = adcc.ReferenceState(scfres)
+        state = adcc.run_adc(refstate, method=method, n_singlets=5)
+        mcd_sos_expr1 = SOS_expressions["mcd_term1"][0]
+        mcd_sos_expr2 = SOS_expressions["mcd_term2"][0]
+        mock_state = cache.data_fulldiag[case]
+
+        final_state = 2
+        gauge_origin = "origin"
+        
+        for projstate in [0,1,3,4]:
+            mcd_tens1_sos = evaluate_property_sos(
+                mock_state, mcd_sos_expr1, [k],
+                excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+            )
+            mcd_tens2_sos = evaluate_property_sos(
+                mock_state, mcd_sos_expr2, [k],
+                excluded_states=[O,j,projstate], excited_state=final_state,
+                gauge_origin=gauge_origin
+            )
+
+            mcd_tens1 = evaluate_property_isr(
+                state, mcd_sos_expr1, [k],
+                excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+            )
+            mcd_tens2 = evaluate_property_isr(
+                state, mcd_sos_expr2, [k],
+                excluded_states=[O,j,projstate], excited_state=final_state,
+                gauge_origin=gauge_origin
+            )
+
+            bterm = np.einsum("abc,abc->", epsilon, mcd_tens1 + mcd_tens2)
+            bterm_sos = np.einsum("abc,abc->", epsilon, mcd_tens1_sos + mcd_tens2_sos)
+            np.testing.assert_allclose(
+                bterm, bterm_sos, atol=1e-5, err_msg="final_state = {}".format(final_state)
+            )
+
     # def test_first_hyperpolarizability(self, case):
     #     molecule, basis, method = case.split("_")
     #     scfres = run_scf(molecule, basis)
@@ -565,6 +640,80 @@ class TestIsrAgainstSosFast:
         #         ValueError, evaluate_property_isr,
         #         state, tpa_expr, [n], (w, 0.05), final_state=(f, final_state)
         # )
+
+    def test_mcd(self, case):
+        molecule, basis, method = case.split("_")
+        scfres = run_scf(molecule, basis)
+        refstate = adcc.ReferenceState(scfres)
+        state = adcc.run_adc(refstate, method=method, n_singlets=5)
+        mcd_sos_expr1 = SOS_expressions["mcd_term1"][0]
+        mcd_sos_expr2 = SOS_expressions["mcd_term2"][0]
+        mock_state = cache.data_fulldiag[case]
+
+        final_state = 2
+
+        gauge_origin = "origin"
+        mcd_tens1_sos = evaluate_property_sos_fast(
+            mock_state, mcd_sos_expr1, [k],
+            excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+        )
+        mcd_tens2_sos = evaluate_property_sos_fast(
+            mock_state, mcd_sos_expr2, [k],
+            excluded_states=[O,j], excited_state=final_state, gauge_origin=gauge_origin
+        )
+
+        mcd_tens1 = evaluate_property_isr(
+            state, mcd_sos_expr1, [k],
+            excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+        )
+        mcd_tens2 = evaluate_property_isr(
+            state, mcd_sos_expr2, [k],
+            excluded_states=[O,j], excited_state=final_state, gauge_origin=gauge_origin
+        )
+        bterm = np.einsum("abc,abc->", epsilon, mcd_tens1 + mcd_tens2)
+        bterm_sos = np.einsum("abc,abc->", epsilon, mcd_tens1_sos + mcd_tens2_sos)
+        np.testing.assert_allclose(
+            bterm, bterm_sos, atol=1e-5, err_msg="final_state = {}".format(final_state)
+        )
+
+    def test_mcd_projection(self, case):
+        molecule, basis, method = case.split("_")
+        scfres = run_scf(molecule, basis)
+        refstate = adcc.ReferenceState(scfres)
+        state = adcc.run_adc(refstate, method=method, n_singlets=5)
+        mcd_sos_expr1 = SOS_expressions["mcd_term1"][0]
+        mcd_sos_expr2 = SOS_expressions["mcd_term2"][0]
+        mock_state = cache.data_fulldiag[case]
+
+        final_state = 2       
+        gauge_origin = "origin"
+
+        for projstate in [0,1,3,4]:
+            mcd_tens1_sos = evaluate_property_sos_fast(
+                mock_state, mcd_sos_expr1, [k],
+                excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+            )
+            mcd_tens2_sos = evaluate_property_sos_fast(
+                mock_state, mcd_sos_expr2, [k],
+                excluded_states=[O,j,projstate], excited_state=final_state,
+                gauge_origin=gauge_origin
+            )
+
+            mcd_tens1 = evaluate_property_isr(
+                state, mcd_sos_expr1, [k],
+                excluded_states=O, excited_state=final_state, gauge_origin=gauge_origin
+            )
+            mcd_tens2 = evaluate_property_isr(
+                state, mcd_sos_expr2, [k],
+                excluded_states=[O,j,projstate], excited_state=final_state,
+                gauge_origin=gauge_origin
+            )
+
+            bterm = np.einsum("abc,abc->", epsilon, mcd_tens1 + mcd_tens2)
+            bterm_sos = np.einsum("abc,abc->", epsilon, mcd_tens1_sos + mcd_tens2_sos)
+            np.testing.assert_allclose(
+                bterm, bterm_sos, atol=1e-5, err_msg="final_state = {}".format(final_state)
+            )
 
     def test_first_hyperpolarizability(self, case):
         molecule, basis, method = case.split("_")

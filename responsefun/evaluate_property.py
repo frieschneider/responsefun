@@ -311,6 +311,8 @@ def determine_rvecs(rvecs_dict_list, input_subs, adcc_prop,
                     for c in components:
                         # list indices must be integers (1-D operators)
                         c = c[0] if len(c) == 1 else c
+                        if projection is not None:
+                            rhs[c] -= projection(rhs[c])
                         response[c] = solve_response(
                             matrix, rhs[c], -key[2], gamma=0.0, projection=projection, **solver_args
                         )
@@ -318,6 +320,13 @@ def determine_rvecs(rvecs_dict_list, input_subs, adcc_prop,
                     for c in components:
                         # list indices must be integers (1-D operators)
                         c = c[0] if len(c) == 1 else c
+                        if projection is not None:
+                            raise NotImplementedError(
+                                    "Projecting out states from a response equation with a complex "
+                                    "right-hand side has not yet been implemented."
+                                )
+                                # rhs.real -= projection(rhs.real)
+                                # rhs.imag -= projection(rhs.imag)
                         response[c] = solve_response(
                             matrix,
                             RV(rhs[c]),
@@ -603,19 +612,20 @@ def evaluate_property_isr(
             to_be_projected_out.append(input_subs.excited_state[1])
     if to_be_projected_out:
         print(
-            f"The following states are projected out from the ADC matrices: {to_be_projected_out}"
+            "The following states are projected out from the ADC matrices: "
+            f"{sorted(to_be_projected_out)}"
         )
-        if len(to_be_projected_out) != 1:
-            raise NotImplementedError("It is not yet possible to project out more than one state.")
-        exstate = to_be_projected_out[0]
-        v_f = state.excitation_vector[exstate]
+        v_fs = [state.excitation_vector[exstate] for exstate in to_be_projected_out]
 
         def projection(X, bl=None):
-            if bl:
-                vb = getattr(v_f, bl)
-                return vb * (vb.dot(X)) / (vb.dot(vb))
-            else:
-                return v_f * (v_f @ X) / (v_f @ v_f)
+            ret = X.zeros_like()
+            for v_f in v_fs:
+                if bl:
+                    vb = getattr(v_f, bl)
+                    ret += vb * (vb.dot(X)) / (vb.dot(vb))
+                else:
+                    ret += v_f * (v_f @ X) / (v_f @ v_f)
+            return ret
 
     else:
         projection = None
@@ -926,10 +936,10 @@ def evaluate_property_sos(
                 {"expr": et, "summation_indices": sum_ind, "transition_frequencies": trans_freq}
             )
 
-    if excited_state:
+    if excited_state is not None:
         for ies, exstate in enumerate(sos.excluded_states):
-            if exstate == excited_state[0]:
-                sos.excluded_states[ies] = excited_state[1]
+            if exstate == input_subs.excited_state[0]:
+                sos.excluded_states[ies] = input_subs.excited_state[1]
 
     dtype = float
     if damping != 0.0:
@@ -965,7 +975,7 @@ def evaluate_property_sos(
             # of the excluded states
             if set(sos.excluded_states).intersection(set(state_map.values())):
                 continue
-
+            
             if input_subs.excited_state[0] is not None:
                 state_map[input_subs.excited_state[0]] = input_subs.excited_state[1]
             for c in components:
@@ -1278,20 +1288,23 @@ def evaluate_property_sos_fast(
             einsum_right += comp_str
             # remove excluded states from corresponding arrays
             if state_str:
+                index_to_delete = []
                 for exstate in sos.excluded_states:
                     if exstate == O:
                         continue
                     if isinstance(exstate, int):
-                        index_to_delete = exstate
+                        index_to_delete.append(exstate)
                     else:
                         assert input_subs.excited_state[0] is not None
                         assert exstate == input_subs.excited_state[0]
-                        index_to_delete = input_subs.excited_state[1]
+                        index_to_delete.append(input_subs.excited_state[1])
+                if index_to_delete:
                     for axis in range(len(state_str)):
                         array = np.delete(array, index_to_delete, axis=axis)
-                        removed_divergences.append(
-                            (Symbol(state_str[axis], real=True), index_to_delete)
-                        )
+                        for index in index_to_delete:
+                            removed_divergences.append(
+                                (Symbol(state_str[axis], real=True), index)
+                            )
             array_list.append(array)
         removed_divergences = list(set(removed_divergences))
         divergences_copied = divergences.copy()
