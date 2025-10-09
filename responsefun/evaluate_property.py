@@ -611,11 +611,12 @@ def evaluate_property_isr(
             assert exstate == input_subs.excited_state[0]
             to_be_projected_out.append(input_subs.excited_state[1])
     if to_be_projected_out:
+        exstates = list(set(to_be_projected_out))
         print(
             "The following states are projected out from the ADC matrices: "
-            f"{sorted(to_be_projected_out)}"
+            f"{sorted(exstates)}"
         )
-        v_fs = [state.excitation_vector[exstate] for exstate in to_be_projected_out]
+        v_fs = [state.excitation_vector[exstate] for exstate in exstates]
 
         def projection(X, bl=None):
             ret = X.zeros_like()
